@@ -71,7 +71,13 @@ def snippets_${section}(tb):
 ########################################################
 <%
     class_name = flow_graph.get_option('id')
-    param_str = ', '.join(['self'] + ['%s=%s'%(param.name, param.templates.render('make')) for param in parameters])
+    required_params = [p for p in parameters if p.params.get('required') and p.params['required'].get_value() == 'True' and p.params['type'].get_value()]
+    optional_params = [p for p in parameters if p not in required_params]
+    def param_sig(p):
+        if p in required_params:
+            return p.name
+        return '%s=%s' % (p.name, p.templates.render('make'))
+    param_str = ', '.join(['self'] + [param_sig(p) for p in required_params + optional_params])
 %>\
 
 class ${class_name}(gr.top_block):
@@ -194,6 +200,8 @@ def argument_parser():
         if type_:
             params_eq_list.append('%s=options.%s' % (param.name, param.name))
 
+        is_required = param.params.get('required') and param.params['required'].get_value() == 'True'
+
         default = param.templates.render('make')
         if type_ == 'eng_float':
             default = "eng_notation.num_to_str(float(" + default + "))"
@@ -201,7 +209,11 @@ def argument_parser():
         if type_ == 'string':
             type_ = 'str'
     %>\
-    % if type_:
+    % if type_ and is_required:
+    parser.add_argument(
+        ${ ', '.join(switches) }, dest="${param.name}", type=${type_}, required=True,
+        help="Set ${param.params['label'].get_evaluated() or param.name}")
+    % elif type_:
     parser.add_argument(
         ${ ', '.join(switches) }, dest="${param.name}", type=${type_}, default=${ default },
         help="Set ${param.params['label'].get_evaluated() or param.name} [default=%(default)r]")

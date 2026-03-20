@@ -16,13 +16,19 @@ parameters:
         type: [raw, complex, real, int, int, string]
     hide: ${ ('none' if type else 'part') }
 -   id: value
-    label: Value
+    label: ${ 'Value (GRC only, not a default)' if required == 'True' else 'Value' }
     dtype: ${ type.type }
     default: '0'
 -   id: short_id
     label: Short ID
     dtype: string
     hide: ${ 'all' if not type else ('none' if short_id else 'part') }
+-   id: required
+    label: Required
+    dtype: enum
+    options: ['', 'True']
+    option_labels: [No, Yes]
+    hide: ${ 'all' if not type else ('none' if required == 'True' else 'part') }
 -   id: hide
     label: Show
     dtype: enum
@@ -33,6 +39,7 @@ parameters:
 asserts:
 - ${ len(short_id) in (0, 1) }
 - ${ short_id == '' or short_id.isalpha() }
+- ${ required != 'True' or type != '' }
 
 templates:
     var_make: self.${id} = ${id}
@@ -54,6 +61,8 @@ documentation: |-
     -[short_id] --[id] [value]
 
     The Short ID field may be left blank.
+
+    When Required is set to Yes, the generated Python will not include a default value for this parameter. The script must be invoked with --[id] explicitly. The Value field is still used when running the flowgraph from within GRC.
 
     To disable showing the parameter on the hierarchical block in GRC, use Only in Properties option in the Show field.
 
